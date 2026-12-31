@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 
 - Update compatibility and DSH package contracts to DeepSeek Harness `0.4.0-rc.1` (`@deepseek-ai/cordis` `4.3.0`).
 - Adapt host route authentication for DSH `0.4.0-rc.1` (`auth: 'required'`, `peer` owner check, `connection:authentication` injection, and error-safe fallback to `admit`/`requestRejection`).
