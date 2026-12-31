@@ -14,6 +14,21 @@ export function createTemporaryVisibility() {
     begin() { pending++; emit(); let ended = false; return () => { if (!ended) { ended = true; pending--; emit() } } },
     add(id: string) { hidden.add(id); emit() },
     remove(id: string) { hidden.delete(id); emit() },
+    isHidden: (id: string) => !ready || hidden.has(id),
+    filterSearchStream<Frame extends Face>(stream: AsyncIterable<Frame>): AsyncIterable<Frame> {
+      return {
+        async *[Symbol.asyncIterator]() {
+          for await (const frame of stream) {
+            if (frame.type === 'matches' && Array.isArray(frame.items)) {
+              const items = frame.items.filter((item: Face) => typeof item?.sessionId !== 'string' || (ready && !hidden.has(item.sessionId)))
+              if (items.length > 0) yield { ...frame, items }
+              continue
+            }
+            yield frame
+          }
+        },
+      }
+    },
     projector() {
       let last: Face | undefined, cache = new WeakMap<object, Face>(), revision = -1
       return (snapshot: Face): Face => {
@@ -43,7 +58,10 @@ export function installTemporaryVisibility(slots: Ledger, visibility: TemporaryV
       const Wrapper = (props: Face) => {
         useSyncExternalStore(visibility.subscribe, visibility.version)
         const project = useMemo(() => visibility.projector(), [])
+        const rawSearchSessions = props.searchSessions
+        const searchSessions = useMemo(() => typeof rawSearchSessions !== 'function' ? rawSearchSessions : (request: unknown, signal?: AbortSignal) => visibility.filterSearchStream(rawSearchSessions(request, signal)), [rawSearchSessions])
         return createElement(original, { ...props,
+          ...(searchSessions === undefined ? {} : { searchSessions }),
           useSessions: (selector: (value: Face) => unknown = value => value, ...args: unknown[]) => props.useSessions((snapshot: Face) => selector(project(snapshot)), ...args),
         })
       }

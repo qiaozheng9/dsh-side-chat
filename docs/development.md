@@ -4,7 +4,7 @@
 
 ## 环境与构建
 
-需要 Node.js 22+、pnpm。完整运行环境为 Windows DSH Desktop 0.2.1-rc.5；关闭后的永久清理还需要安装并启用 [dsh-delete-session](https://github.com/qiaozheng9/dsh-delete-session#安装)。
+需要 Node.js 22+、pnpm。完整运行环境为 Windows DSH Desktop 0.4.0-rc.1；关闭后的永久清理还需要安装并启用 [dsh-delete-session](https://github.com/qiaozheng9/dsh-delete-session#安装)。
 
 ```powershell
 git clone https://github.com/qiaozheng9/dsh-side-chat.git

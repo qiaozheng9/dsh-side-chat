@@ -23,13 +23,12 @@
  */
 import { randomUUID } from 'node:crypto'
 import { createUserMessage, ReasoningEffortId, type ContentBlock, type UserMessage } from '@deepseek-ai/dsh-llm'
-import type { MessageId } from '@deepseek-ai/dsh-llm/brand'
+import type { MessageId } from '@deepseek-ai/dsh-llm/types'
 import {
   installModelSelection,
   type Agent,
   type AgentSetup,
   type CreateAgentOptions,
-  type ModelSelectionRef,
   type ResumeAgentOptions,
 } from '@deepseek-ai/dsh-agent'
 import { snapshotSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
@@ -189,7 +188,7 @@ const pendingSnapshots = new Map<string, string>()
  *  the controller caches one selection object per agent and never re-reads the
  *  projection. A subagent-origin thread never passes through the controller's
  *  fence, so the plugin installs the same seam itself. */
-const threadModelRefs = new Map<string, ModelSelectionRef>()
+const threadModelRefs = new Set<string>()
 
 /** The host model catalog service's structural face (dsh-api-session-controller
  *  is not a plugin peer; only `modelCatalog()` is read, and its shape is
@@ -551,17 +550,10 @@ function brandedSelection(selection: SidechatModelSelection): {
  * @param childId - thread identity (the ref's key).
  * @returns the installed (or already installed) ref.
  */
-function ensureModelSelection(agent: Agent, childId: string): ModelSelectionRef {
-  const existing = threadModelRefs.get(childId)
-  if (existing !== undefined) return existing
-  const selection = selectionOf(agent)
-  const ref: ModelSelectionRef = {
-    current: selection === undefined ? undefined : brandedSelection(selection),
-    assembled: undefined,
-  }
-  installModelSelection(agent.ctx, ref)
-  threadModelRefs.set(childId, ref)
-  return ref
+function ensureModelSelection(agent: Agent, childId: string): void {
+  if (threadModelRefs.has(childId)) return
+  installModelSelection(agent.ctx)
+  threadModelRefs.add(childId)
 }
 
 /** Resolve the thread's live agent, cold-resuming the persisted session under
@@ -728,16 +720,14 @@ export function buildSidechatApi(ctx: Context, live?: AssistantLiveBuffer, inval
         mode: 'continuable',
         provider: 'sidechat',
         label,
-        ...(routeProvider === undefined ? {} : { agentProvider: routeProvider }),
-        ...(routeModel === undefined ? {} : { agentModel: routeModel }),
       })
       // A truncated inheritance can end before the parent's last directory
       // change. Header cwd alone cannot win: the host projection replays seed
-      // working-directory/change events over it. Stamp the committed directory
+      // workspace-root/change events over it. Stamp the committed directory
       // at the seed boundary, using the host-owned event rather than refolding
       // its history or asking set() to enqueue a synthetic user notice.
       const directorySeed: SeedEvent[] = workingDirectory === undefined ? [] : [{
-        type: 'working-directory/change',
+        type: 'workspace-root/change',
         seq: inheritance.seed.length,
         time: Date.now(),
         data: { cwd: parentCwd },
@@ -772,7 +762,7 @@ export function buildSidechatApi(ctx: Context, live?: AssistantLiveBuffer, inval
       } else {
         delete childAgentOptions.reasoningEffort
       }
-      const options: CreateAgentOptions = {
+      const options = {
         sessionId: childId,
         meta: {
           ...(parentCwd === undefined ? {} : { cwd: parentCwd }),
@@ -792,7 +782,7 @@ export function buildSidechatApi(ctx: Context, live?: AssistantLiveBuffer, inval
         agentOptions: childAgentOptions,
         setup,
         signal: AbortSignal.timeout(CREATE_TIMEOUT_MS),
-      }
+      } as unknown as CreateAgentOptions
       const agents = ctx.get('agents') as { create(options: CreateAgentOptions): Promise<{ agent: Agent; dispose(): Promise<void> }> } | undefined
       if (agents?.create === undefined) {
         throw new SidebarError('sidechat-error', 'the agents service is unavailable', 503)
@@ -1065,7 +1055,7 @@ export function buildSidechatApi(ctx: Context, live?: AssistantLiveBuffer, inval
       // the durable intent lands in the log, and the agent-scoped ref is what
       // prompt assembly and request routing read for the NEXT step.
       agent.session.append('model/selection', brandedSelection(selection))
-      ensureModelSelection(agent, childId).current = brandedSelection(selection)
+      ensureModelSelection(agent, childId)
       return { accepted: true as const, selection }
     },
   }

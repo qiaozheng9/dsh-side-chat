@@ -10,7 +10,7 @@ Codex-style `/side` conversations for DeepSeek Harness.
 
 <p>
   <a href="https://github.com/qiaozheng9/dsh-side-chat/releases/latest"><img src="https://img.shields.io/github/v/release/qiaozheng9/dsh-side-chat?style=flat-square&amp;color=4d6bfe" width="94" height="20" alt="Latest release" /></a>
-  <a href="#install"><img src="https://img.shields.io/badge/DSH-0.2.1--rc.5-4d6bfe?style=flat-square" width="108" height="20" alt="DSH 0.2.1-rc.5" /></a>
+  <a href="#install"><img src="https://img.shields.io/badge/DSH-0.4.0--rc.1-4d6bfe?style=flat-square" width="108" height="20" alt="DSH 0.4.0-rc.1" /></a>
   <a href="#install"><img src="https://img.shields.io/badge/Windows-Desktop-0078d4?style=flat-square" width="112" height="20" alt="Windows Desktop" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/qiaozheng9/dsh-side-chat?style=flat-square" width="78" height="20" alt="MIT License" /></a>
 </p>
@@ -71,7 +71,7 @@ The transcript and composer use the actual native components. The **＋** menu f
 ## Install
 
 > [!IMPORTANT]
-> The complete supported setup is **Windows · DSH Desktop `0.2.1-rc.5`**. First install and enable [dsh-delete-session](https://github.com/qiaozheng9/dsh-delete-session#安装) using its documented setup, including the required Desktop application adaptation. It provides permanent cleanup when a side chat closes.
+> The complete supported setup is **Windows · DSH Desktop `0.4.0-rc.1`**. First install and enable [dsh-delete-session](https://github.com/qiaozheng9/dsh-delete-session#安装) using its documented setup, including the required Desktop application adaptation. It provides permanent cleanup when a side chat closes.
 
 Run in PowerShell:
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Update compatibility and DSH package contracts to DeepSeek Harness `0.4.0-rc.1` (`@deepseek-ai/cordis` `4.3.0`).
+- Adapt host route authentication for DSH `0.4.0-rc.1` (`auth: 'required'`, `peer` owner check, `connection:authentication` injection, and error-safe fallback to `admit`/`requestRejection`).
+- Retain side-chat sessions with `facets: { conversation: true }` and stabilize projected snapshots (`grouped('chat')`, `navigation.items()`, `turnOutline`, `useSession`) for React 18 `useSyncExternalStore`.
+- Filter temporary side-chat sessions out of sidebar search streams (`searchSessions`) introduced with `session-search-sqlite`.
+- Raise close/goal modal selector specificity (`[role="dialog"].closeDialog` / `[role="dialog"].goalDialog`) so host `Modal` defaults do not override dialog padding, gap, or width.
+
 ## 0.2.4
 
 - Fix the brief red `Session reference ... is released` error during side-chat deletion. Synchronously unmount the native SessionProvider and release its reference before the permanent-deletion transaction revokes the session.

@@ -26,4 +26,19 @@ describe('temporary conversation visibility', () => {
     state.remove('side')
     expect(project({ ...list, ids: ['main'], byId: { main: list.byId.main } }).ids).toEqual(['main'])
   })
+  it('filters hidden temporary sessions from search stream frames', async () => {
+    const state = createTemporaryVisibility()
+    state.initialize(['side'])
+    async function* source() {
+      yield { type: 'matches', items: [{ sessionId: 'main' }, { sessionId: 'side' }] }
+      yield { type: 'matches', items: [{ sessionId: 'side' }] }
+      yield { type: 'done', hasMore: false, complete: true }
+    }
+    const frames = []
+    for await (const frame of state.filterSearchStream(source())) frames.push(frame)
+    expect(frames).toEqual([
+      { type: 'matches', items: [{ sessionId: 'main' }] },
+      { type: 'done', hasMore: false, complete: true },
+    ])
+  })
 })

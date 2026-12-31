@@ -9,9 +9,12 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { resolve } from 'node:path'
+import { Service } from '@deepseek-ai/cordis'
 import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
-import { Session, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, type SessionDataService } from '@deepseek-ai/dsh-session-data'
+import { Session } from '@deepseek-ai/dsh-session-store'
 import { SUBAGENT_DESCRIPTOR_VERSION } from '@deepseek-ai/dsh-subagent'
 import { buildSidechatApi } from '../src/sidechat-routes.ts'
 import { SidebarError } from '../src/wire.ts'
@@ -160,33 +163,37 @@ describe('sidechat.start', () => {
     const parent = agent('parent', {
       header: { cwd: original },
       events: [
-        ev('working-directory/change', 0, { cwd: previous }),
+        ev('workspace-root/change', 0, { cwd: previous }),
         ev('turn/start', 1, { turn: 1 }),
         ev('step/start', 2, { turn: 1, step: 1 }),
-        ev('working-directory/change', 3, { cwd: current }),
+        ev('workspace-root/change', 3, { cwd: current }),
         ev('tool/call', 4, { turn: 1, step: 1, callId: 'pending', name: 'bash', arguments: '{}' }),
       ],
     })
     type DirectoryProjection = {
+      key: string
       init(header: { cwd?: string }): string | null
       apply(state: string | null, event: SessionEvent): string | null
     }
     let registered: DirectoryProjection | undefined
-    // Capture the REAL alpha.5 unit contributed by the host service. These
+    // Capture the REAL unit contributed by the host service. These
     // context seams do not run system-prompt assembly, fs checks, or notices.
     const workingDirectory = new WorkingDirectoryService({
       reflect: { provide: () => {} },
       sessionProjections: {
-        register: (definition: DirectoryProjection) => { registered = definition },
-        stateOf: (session: { header: { cwd?: string }; snapshotEvents(): SessionEvent[] }) => {
-          if (registered === undefined) throw new Error('working-directory unit not registered')
-          return session.snapshotEvents().reduce((cwd, event) => registered!.apply(cwd, event), registered.init(session.header))
+        register: async (definition: DirectoryProjection) => {
+          if (definition.key === 'workingDirectory') registered = definition
+          return {
+            stateOf: (session: { header: { cwd?: string }; snapshotEvents(): SessionEvent[] }) =>
+              session.snapshotEvents().reduce((cwd, event) => definition.apply(cwd, event), definition.init(session.header)),
+          }
         },
       },
       systemPrompt: { context: () => {}, getContextOrder: () => 0 },
       on: () => {},
       effect: () => {},
     } as never, {})
+    await (workingDirectory as unknown as { [Service.init](): Promise<void> })[Service.init]()
     expect(workingDirectory.get(parent.session as never)).toBe(current)
     const services = happyServices(parent, agent('child'))
     await buildSidechatApi(ctxWith({ ...services, workingDirectory }))['sidechat.start']({ sessionId: 'parent' })
@@ -197,16 +204,26 @@ describe('sidechat.start', () => {
     // Control proves that merely changing meta.cwd is insufficient: the
     // dangling-call cut dropped current but retained previous in the seed.
     const unstamped = buildSidechatInheritance(parent.session.snapshotEvents() as never).seed
-    expect(unstamped.map(event => event.type)).toEqual(['working-directory/change'])
+    expect(unstamped.map(event => event.type)).toEqual(['workspace-root/change'])
     expect(unstamped.reduce((cwd, event) => projection.apply(cwd, event as SessionEvent), projection.init({ cwd: current }))).toBe(previous)
-    const child = Session.create(options.sessionId, options.seed, {
-      ...options.meta, id: options.sessionId, version: SESSION_FORMAT_VERSION, createdAt: Date.now(), isSeeded: true,
-    }, SessionLogOffset(options.inheritedEventCount))
+    const child = Session.fromData(
+      new ArraySessionData(
+        checkSessionLog(
+          options.sessionId,
+          { ...options.meta, id: options.sessionId, version: SESSION_FORMAT_VERSION, createdAt: Date.now(), isSeeded: true },
+          options.seed,
+          SessionLogOffset(options.inheritedEventCount),
+          'snapshot',
+        ),
+        {} as SessionDataService,
+      ),
+      { mode: 'create' },
+    )
     expect(child.header.cwd).toBe(current)
     expect(options.seed.every((event, index) => event.seq === index)).toBe(true)
     expect(child.ownEvents()[0]?.type).toBe('session/end-seed')
     expect(workingDirectory.get(child)).toBe(current)
-    expect(options.seed.at(-2)).toMatchObject({ type: 'working-directory/change', data: { cwd: current } })
+    expect(options.seed.at(-2)).toMatchObject({ type: 'workspace-root/change', data: { cwd: current } })
   })
 
   it('creates a seeded subagent-origin child and admits the boundary + question', async () => {
@@ -266,8 +283,6 @@ describe('sidechat.start', () => {
       mode: 'continuable',
       provider: 'sidechat',
       label: sideLabel('explain the event flow'),
-      agentProvider: 'test',
-      agentModel: 'model-x',
     })
     // First contact is SPLIT: the boundary rides agent.inject (plugin-stamped
     // context, no wake), the question is the follow-up that wakes the driver.
@@ -418,10 +433,10 @@ describe('sidechat.start', () => {
       seed: readonly { type: string; data: Record<string, unknown> }[]
     }
     expect(options.agentOptions).toEqual({ provider: 'openrouter', model: 'ox-alpha', reasoningEffort: 'high' })
-    // The durable descriptor keeps the same route (honest catalog row).
     expect(options.seed.at(-1)?.data).toMatchObject({
-      agentProvider: 'openrouter',
-      agentModel: 'ox-alpha',
+      mode: 'continuable',
+      provider: 'sidechat',
+      label: sideLabel('side question'),
     })
   })
 

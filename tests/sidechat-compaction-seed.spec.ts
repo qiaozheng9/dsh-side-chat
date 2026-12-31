@@ -13,9 +13,10 @@
  * equivalent, the builder falls back to today's verbatim full copy.
  */
 import { describe, expect, it } from 'vitest'
-import { deriveEventMessage, foldSurface } from '@deepseek-ai/dsh-session/surface'
-import { Session, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { checkSessionLog, deriveEventMessage, SessionLogOffset, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import { ArraySessionData, type SessionDataService } from '@deepseek-ai/dsh-session-data'
+import { foldSurface, Session } from '@deepseek-ai/dsh-session-store'
 import { buildSidechatInheritance } from '../src/sidechat-core.ts'
 import type { SidebarSessionEvent } from '../src/context-types.ts'
 
@@ -265,11 +266,18 @@ function expectContiguous(seed: readonly { seq: number }[]): void {
 /** Validate a complete inherited seed through the same real constructor as the routes. */
 function expectAcceptedSeed(seed: readonly SidebarSessionEvent[]): void {
   const id = 'session-compaction-seed-acceptance' as SessionId
-  const session = Session.create(
-    id,
-    seed as unknown as readonly SessionEvent[],
-    { version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), isSeeded: true },
-    SessionLogOffset(seed.length),
+  const session = Session.fromData(
+    new ArraySessionData(
+      checkSessionLog(
+        id,
+        { version: SESSION_FORMAT_VERSION, id, createdAt: Date.now(), isSeeded: true },
+        seed as unknown as readonly SessionEvent[],
+        SessionLogOffset(seed.length),
+        'snapshot',
+      ),
+      {} as SessionDataService,
+    ),
+    { mode: 'create' },
   )
   expect(session.snapshotEvents()).toHaveLength(seed.length + 1)
   expect(session.ownEvents()).toHaveLength(1)

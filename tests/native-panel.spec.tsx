@@ -108,6 +108,7 @@ describe('native conversation embedding', () => {
     root = renderRoot(createElement(NativeSideChatPanel, { ctx, threads, record, visible: true, onNew: vi.fn(), onClose: vi.fn(), SessionProvider: provider, renderSlot: slot }))
     await act(async () => {})
     expect(retain.mock.calls[0]?.[0]).toBe('child')
+    expect(retain.mock.calls[0]?.[1]).toMatchObject({ source: 'dsh-side-chat', facets: { conversation: true } })
     expect(provider.mock.calls.at(-1)?.[0].session).toBe(reference)
     expect(slot).toHaveBeenCalledWith(NATIVE_CONVERSATION_SLOT, {})
     expect(initialize).toHaveBeenCalledExactlyOnceWith(binding, { prompt: '> quoted context\n\nwhy?' })

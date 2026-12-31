@@ -10,7 +10,7 @@
 
 <p>
   <a href="https://github.com/qiaozheng9/dsh-side-chat/releases/latest"><img src="https://img.shields.io/github/v/release/qiaozheng9/dsh-side-chat?style=flat-square&amp;color=4d6bfe" width="94" height="20" alt="Latest release" /></a>
-  <a href="#安装"><img src="https://img.shields.io/badge/DSH-0.2.1--rc.5-4d6bfe?style=flat-square" width="108" height="20" alt="DSH 0.2.1-rc.5" /></a>
+  <a href="#安装"><img src="https://img.shields.io/badge/DSH-0.4.0--rc.1-4d6bfe?style=flat-square" width="108" height="20" alt="DSH 0.4.0-rc.1" /></a>
   <a href="#安装"><img src="https://img.shields.io/badge/Windows-Desktop-0078d4?style=flat-square" width="112" height="20" alt="Windows Desktop" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/qiaozheng9/dsh-side-chat?style=flat-square" width="78" height="20" alt="MIT License" /></a>
 </p>
@@ -82,7 +82,7 @@
 ## 安装
 
 > [!IMPORTANT]
-> 当前完整支持 **Windows · DSH Desktop `0.2.1-rc.5`**。请先按 [dsh-delete-session 的安装说明](https://github.com/qiaozheng9/dsh-delete-session#安装)安装并启用删除服务，再安装本插件。该服务负责关闭后的永久清理，安装过程包含它所需的桌面程序适配。
+> 当前完整支持 **Windows · DSH Desktop `0.4.0-rc.1`**。请先按 [dsh-delete-session 的安装说明](https://github.com/qiaozheng9/dsh-delete-session#安装)安装并启用删除服务，再安装本插件。该服务负责关闭后的永久清理，安装过程包含它所需的桌面程序适配。
 
 在 PowerShell 中执行：
 

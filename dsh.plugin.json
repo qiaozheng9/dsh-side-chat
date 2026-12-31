@@ -4,7 +4,7 @@
   "main": "./lib/index.js",
   "description": "独立的 /side 侧边对话插件",
   "engines": {
-    "dsh": "0.2.1-rc.5"
+    "dsh": "0.4.0-rc.1"
   },
   "contributes": {
     "tools": [],

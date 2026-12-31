@@ -61,7 +61,7 @@ export function AttachmentActions({ disabled, copy, add, onError, onAction, cont
   return <>
     <input type="file" hidden multiple ref={picker} data-dsh-side-files="" onChange={event => { intake(event.target.files, false); event.target.value = '' }} />
     <input type="file" hidden multiple ref={element => { directory.current = element; element?.setAttribute('webkitdirectory', '') }} data-dsh-side-folder="" onChange={event => { intake(event.target.files, true); event.target.value = '' }} />
-    <Menu open={open} side="top" portal dense listClassName={css.actionMenu} getAnchorRect={() => trigger.current?.closest('form')?.getBoundingClientRect() ?? trigger.current?.getBoundingClientRect() ?? null} onClose={() => { setOpen(false) }} items={[
+    <Menu open={open} side="top" portal dense listClassName={css.actionMenu} onClose={() => { setOpen(false) }} items={[
       { type: 'label', id: 'add', text: copy.addGroup },
       { id: 'file', label: label('file', copy.fileAction, 'file', copy.fileDescription, IconPaperclipOutlineRegular) },
       { id: 'folder', label: label('folder', copy.folderAction, 'folder', copy.folderDescription, IconFolderCloseRegular) },

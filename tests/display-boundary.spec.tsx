@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement } from 'react'
+import { createElement, useSyncExternalStore } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { createDisplayProjection, DisplayBoundary, installDisplayBoundary } from '../src/client/display-boundary.tsx'
 import { renderRoot, setupReactAct } from './test-utils.ts'
@@ -12,7 +12,7 @@ function fixture() {
   const group = { members: [{ kind: 'node', key: 'old' }, { kind: 'node', key: 'new' }] }
   const source = { getSnapshot: () => group, subscribe: vi.fn() }
   const grouped = { entries: [{ kind: 'node', key: 'old' }, { kind: 'group', key: 'mixed' }], groupSource: () => source }
-  const conversation = { activeTargets: new Set(['chat']), views: { get: () => chat, grouped: () => grouped } }
+  const conversation = { activeTargets: new Set(['chat']), views: { get: (_name?: string) => chat, grouped: (_name?: string) => grouped } }
   return { chat, conversation, nodes, group, source }
 }
 describe('native display boundary', () => {
@@ -31,6 +31,8 @@ describe('native display boundary', () => {
     const h = fixture(), projection = createDisplayProjection(10)
     const result = projection.conversation(h.conversation)
     const groups = result.views.grouped('chat')
+    expect(result.views.grouped('chat')).toBe(groups)
+    expect(result.views.grouped('chat').entries).toBe(groups.entries)
     expect(groups.entries).toEqual([{ kind: 'group', key: 'mixed' }])
     const source = groups.groupSource('mixed')
     expect(source.getSnapshot().members).toEqual([{ kind: 'node', key: 'new' }])
@@ -73,5 +75,30 @@ describe('native display boundary', () => {
     root.unmount(); dispose()
     expect(entry.component).toBe(Original)
     expect(off).toHaveBeenCalledOnce()
+  })
+  it('keeps grouped entries, navigation items, and session snapshots referentially stable for React useSyncExternalStore', () => {
+    const h = fixture()
+    const noopSubscribe = () => () => {}
+    const sessionSnap = { hasMore: true, running: false }
+    const View = (props: Record<string, unknown>) => {
+      const useChat = props.useChat as <T>(select: (s: typeof h.chat) => T) => T
+      const useConversation = props.useConversation as <T>(select: (s: typeof h.conversation) => T) => T
+      const useSession = props.useSession as <T>(select: (s: typeof sessionSnap) => T) => T
+      const entries = useConversation(s => s.views.grouped('chat').entries)
+      const nav = useChat(s => s.navigation.items())
+      const sess = useSession(s => s)
+      return createElement('div', {}, `${entries.map(e => e.key).join(',')}|${nav.length}|${String(sess.hasMore)}`)
+    }
+    const entry = { options: { id: 'chat' }, component: View }
+    const ledger = { entries: () => [entry], subscribe: vi.fn(() => () => {}) }
+    const dispose = installDisplayBoundary(ledger)
+    const props = {
+      useChat: <T,>(selector: (s: typeof h.chat) => T) => useSyncExternalStore(noopSubscribe, () => selector(h.chat)),
+      useConversation: <T,>(selector: (s: typeof h.conversation) => T) => useSyncExternalStore(noopSubscribe, () => selector(h.conversation)),
+      useSession: <T,>(selector: (s: typeof sessionSnap) => T) => useSyncExternalStore(noopSubscribe, () => selector(sessionSnap)),
+    }
+    const root = renderRoot(createElement(DisplayBoundary.Provider, { value: 10 }, createElement(entry.component, props)))
+    expect(root.container.textContent).toBe('mixed|1|false')
+    root.unmount(); dispose()
   })
 })

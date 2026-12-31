@@ -16,8 +16,16 @@ export async function sideCall<T>(method: string, payload: unknown, signal?: Abo
     method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload), signal,
   })
-  const result = await response.json() as { ok: boolean; value?: T; error?: { message: string } }
-  if (!response.ok || !result.ok) throw new Error(result.error?.message ?? `HTTP ${response.status}`)
+  const text = await response.text()
+  let result: { ok: boolean; value?: T; error?: { message: string } } | undefined
+  if (text !== '') {
+    try { result = JSON.parse(text) as { ok: boolean; value?: T; error?: { message: string } } }
+    catch { /* non-JSON error body handled below */ }
+  }
+  if (!response.ok || result?.ok !== true) {
+    const detail = result?.error?.message ?? (text.trim() !== '' ? text.trim().slice(0, 200) : `HTTP ${response.status}`)
+    throw new Error(detail)
+  }
   return result.value as T
 }
 

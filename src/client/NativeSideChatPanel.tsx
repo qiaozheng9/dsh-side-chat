@@ -23,7 +23,7 @@ export interface NativeConversationHost {
 }
 interface NativeSessions {
   refresh(): Promise<unknown>
-  retain(id: string, options: { source: string; signal: AbortSignal }): SessionReference
+  retain(id: string, options: { source: string; facets?: { conversation?: boolean }; signal: AbortSignal }): SessionReference
 }
 
 /** The native Factory owns the whole transcript, editor and command menu. */
@@ -84,7 +84,7 @@ export function NativeSideChatPanel({ ctx, threads, record, visible, onNew, onCl
     setError(undefined)
     void sessions.refresh().then(async () => {
       abort.signal.throwIfAborted()
-      retained = sessions.retain(childId, { source: 'dsh-side-chat', signal: abort.signal })
+      retained = sessions.retain(childId, { source: 'dsh-side-chat', facets: { conversation: true }, signal: abort.signal })
       await retained.ready
       abort.signal.throwIfAborted()
       if (record.quote !== undefined || record.question !== '') {

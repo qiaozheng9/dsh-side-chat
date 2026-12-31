@@ -28,10 +28,15 @@ export interface SidebarUpgradeSocket {
 
 export type SidebarUpgradeHead = Uint8Array
 
+export interface SidebarWebPeer {
+  principal?: { kind?: string }
+}
+
 export interface SidebarWebRoute {
   kind: 'exact' | 'prefix'
   path: string
-  handler: (req: SidebarHttpRequest, res: SidebarHttpResponse) => void | Promise<void>
+  auth?: 'required' | 'anonymous' | 'deny'
+  handler: (req: SidebarHttpRequest, res: SidebarHttpResponse, peer?: SidebarWebPeer) => void | Promise<void>
 }
 
 export interface SidebarWebUpgradeRoute {
@@ -65,8 +70,10 @@ export interface SidebarSessionStore {
 }
 
 export interface SidebarConnectionService {
-  /** Public Host/Origin and authentication policy (DSH 0.2.0-rc.2+). */
-  requestRejection(request: { headers: Record<string, string | string[] | undefined> }): 401 | 403 | undefined
+  /** Public Host/Origin and authentication policy (DSH 0.4.0+). */
+  admit?(request: { headers: Record<string, string | string[] | undefined>; method?: string; url?: string }): { rejection: 401 | 403 } | { peer: unknown }
+  /** Legacy Host/Origin and authentication policy (DSH 0.2.x). */
+  requestRejection?(request: { headers: Record<string, string | string[] | undefined> }): 401 | 403 | undefined
   state: {
     getSnapshot(): 'connected' | 'disconnected' | 'connecting' | undefined
     subscribe(listener: () => void): () => void
